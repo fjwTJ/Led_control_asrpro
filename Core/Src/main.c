@@ -20,13 +20,14 @@
 #include "main.h"
 #include "adc.h"
 #include "i2c.h"
+#include "stm32f1xx_hal_tim.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "all.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -97,13 +98,22 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_TIM_Base_Start_IT(&htim2);
+	HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);
+  LED_Control_Init();
+  HAL_UART_Receive_IT(&huart1, (uint8_t *)&aRxBuffer, 1);
+  
+  OLED_INITSHOW();
+  OLED_CLS();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    ADC_READ();
+    LED_Control_Task();
+    OLED_READSHOW();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
