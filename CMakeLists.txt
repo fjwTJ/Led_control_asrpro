@@ -50,6 +50,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/User/Src/oled.c
     Core/User/Src/oled_use.c
     Core/User/Src/led_control.c
+    Core/User/Src/bluetooth_comm.c
 )
 
 # Add include paths

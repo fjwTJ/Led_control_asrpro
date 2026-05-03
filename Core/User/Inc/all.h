@@ -21,4 +21,5 @@
 #include "oled_use.h"
 #include "adcget.h"
 #include "led_control.h"
+#include "bluetooth_comm.h"
 #endif

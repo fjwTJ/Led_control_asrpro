@@ -1,5 +1,6 @@
 #include "led_control.h"
 #include "all.h"
+#include "bluetooth_comm.h"
 
 uint8_t aRxBuffer;			      // UART receive buffer
 volatile uint8_t led_control = 0;
@@ -17,6 +18,7 @@ static volatile uint16_t breath_pwm = LED_PWM_ON;
 static volatile int16_t breath_step = LED_BREATH_STEP;
 static volatile uint16_t breath_tick = 0;
 static volatile uint16_t save_tick = 0;
+static volatile uint16_t pa8_pwm_value = LED_PWM_OFF;
 
 static void LED_SetPA8(uint16_t pwm)
 {
@@ -24,6 +26,7 @@ static void LED_SetPA8(uint16_t pwm)
 	{
 		pwm = LED_PWM_OFF;
 	}
+	pa8_pwm_value = pwm;
 	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, pwm);
 }
 
@@ -264,6 +267,21 @@ led_mode_t LED_Control_GetMode(void)
 	return (led_mode_t)led_mode;
 }
 
+void LED_Control_GetStatus(led_status_t *status)
+{
+	if(status == NULL)
+	{
+		return;
+	}
+
+	status->pb15_on = (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_15) == GPIO_PIN_RESET) ? 1U : 0U;
+	status->pb14_on = (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_14) == GPIO_PIN_RESET) ? 1U : 0U;
+	status->pb13_on = (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_13) == GPIO_PIN_RESET) ? 1U : 0U;
+	status->pb12_on = (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_12) == GPIO_PIN_RESET) ? 1U : 0U;
+	status->pa8_pwm = pa8_pwm_value;
+	status->mode = (led_mode_t)led_mode;
+}
+
 void LED_Control_Init(void)
 {
 	led_mode = LED_MODE_NORMAL;
@@ -274,6 +292,43 @@ void LED_Control_Init(void)
 void LED_Control_Task(void)
 {
 	LED_HandleCommand(LED_TakeCommand());
+}
+
+void LED_Control_NextMode(void)
+{
+	switch(led_mode)
+	{
+		case LED_MODE_NORMAL:
+			LED_EnterMode(LED_MODE_FLOW);
+			break;
+		case LED_MODE_FLOW:
+			LED_EnterMode(LED_MODE_BREATH);
+			break;
+		case LED_MODE_BREATH:
+			LED_EnterMode(LED_MODE_SAVE);
+			break;
+		case LED_MODE_SAVE:
+		default:
+			LED_EnterMode(LED_MODE_NORMAL);
+			break;
+	}
+}
+
+void LED_Control_SetNormalAll(uint8_t on)
+{
+	if(led_mode != LED_MODE_NORMAL)
+	{
+		return;
+	}
+
+	if(on)
+	{
+		LED_AllOn();
+	}
+	else
+	{
+		LED_AllOff();
+	}
 }
 
 void LED_Control_Tick1ms(void)
@@ -308,5 +363,18 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 			led_control = aRxBuffer;
 		}
 		HAL_UART_Receive_IT(&huart1, &aRxBuffer, 1);
+	}
+	else if(huart->Instance == USART2)
+	{
+		Bluetooth_Comm_RxByte(bluetooth_rx_byte);
+		HAL_UART_Receive_IT(&huart2, &bluetooth_rx_byte, 1);
+	}
+}
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
+{
+	if(huart->Instance == USART2)
+	{
+		Bluetooth_Comm_TxCplt();
 	}
 }

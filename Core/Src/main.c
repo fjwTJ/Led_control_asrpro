@@ -99,9 +99,10 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start_IT(&htim2);
-	HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);
+  HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);
   LED_Control_Init();
   HAL_UART_Receive_IT(&huart1, (uint8_t *)&aRxBuffer, 1);
+  Bluetooth_Comm_Init();
   
   OLED_INITSHOW();
   OLED_CLS();
@@ -113,6 +114,7 @@ int main(void)
   {
     ADC_READ();
     LED_Control_Task();
+    Bluetooth_Comm_Task();
     OLED_READSHOW();
     /* USER CODE END WHILE */
 
